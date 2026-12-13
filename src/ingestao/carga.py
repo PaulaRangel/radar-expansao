@@ -19,8 +19,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from . import clientes, config
-from .bronze import (conectar, gravar, periodos_completos, periodos_no_payload,
-                     tem_recurso, ultima_data_bcb)
+from .bronze import conectar
 
 log = logging.getLogger("carga")
 
@@ -31,13 +30,13 @@ def planejar(conn, forcar_localidades: bool = False) -> list[tuple[str, tuple]]:
 
     # Localidades: carregadas uma vez (ou quando forçado)
     for recurso in config.LOCALIDADES:
-        if forcar_localidades or conn is None or not tem_recurso(conn, recurso):
+        if forcar_localidades or conn is None or not conn.tem_recurso(recurso):
             plano.append(("localidades", (recurso,)))
 
     # Agregados municipais: 1 período × 1 UF por chamada
     for ag in config.AGREGADOS_MUNICIPAIS:
         disponiveis = [p for p in clientes.ibge_periodos(ag.agregado) if int(p) >= ag.periodo_minimo]
-        feitos = set() if conn is None else periodos_completos(conn, ag.recurso, len(config.UFS))
+        feitos = set() if conn is None else conn.periodos_completos(ag.recurso, len(config.UFS))
         for periodo in sorted(set(disponiveis) - feitos):
             for uf in config.UFS:
                 plano.append(("agregado", (ag, periodo, uf)))
@@ -45,7 +44,7 @@ def planejar(conn, forcar_localidades: bool = False) -> list[tuple[str, tuple]]:
     # IPCA: agrupa meses novos por ano; recarrega o ano inteiro (nova versão na bronze)
     ipca = config.IPCA
     disponiveis = [p for p in clientes.ibge_periodos(ipca["agregado"]) if int(p) >= ipca["periodo_minimo"]]
-    feitos = set() if conn is None else periodos_no_payload(conn, f"agregado_{ipca['agregado']}")
+    feitos = set() if conn is None else conn.periodos_no_payload(f"agregado_{ipca['agregado']}")
     novos_por_ano = defaultdict(list)
     for p in set(disponiveis) - feitos:
         novos_por_ano[p[:4]].append(p)
@@ -53,11 +52,16 @@ def planejar(conn, forcar_localidades: bool = False) -> list[tuple[str, tuple]]:
         meses_do_ano = [p for p in disponiveis if p.startswith(ano)]
         plano.append(("ipca", (meses_do_ano,)))
 
-    # BCB: a partir do dia seguinte ao último dado salvo, em janelas de até 10 anos
+    # BCB: janelas de até 10 anos. No incremental, recarrega os últimos N dias até hoje,
+    # porque a Meta Selic (432) publica datas FUTURAS até a próxima reunião do Copom e
+    # esses valores podem ser revisados. A silver fica com a versão mais recente de cada dia.
     hoje = date.today()
     for codigo in config.SERIES_BCB:
-        ultima = None if conn is None else ultima_data_bcb(conn, codigo)
-        inicio = (ultima + timedelta(days=1)) if ultima else date.fromisoformat(config.BCB_DATA_INICIAL)
+        ultima = None if conn is None else conn.ultima_data_bcb(codigo)
+        if ultima:
+            inicio = min(ultima, hoje) - timedelta(days=config.BCB_REVISAO_DIAS)
+        else:
+            inicio = date.fromisoformat(config.BCB_DATA_INICIAL)
         while inicio <= hoje:
             fim = min(inicio + timedelta(days=config.BCB_JANELA_MAX_DIAS), hoje)
             plano.append(("bcb", (codigo, inicio, fim)))
@@ -83,7 +87,7 @@ def executar(conn, plano) -> dict:
             if resp is None:
                 resumo["sem_dados"] += 1
                 continue
-            if gravar(conn, resp):
+            if conn.gravar(resp):
                 resumo["registros_novos"] += 1
             else:
                 resumo["sem_mudanca"] += 1

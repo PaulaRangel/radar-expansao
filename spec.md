@@ -219,6 +219,17 @@ Executada pelo n8n toda segunda-feira às 07:00 (America/Sao_Paulo):
 
 Reexecuções são seguras: a bronze é idempotente e os refresh usam upsert.
 
+**Série 432 (Meta Selic):** o BCB publica datas **futuras** até a próxima reunião do Copom, e esses valores podem mudar. Por isso o incremental do BCB não parte da última data salva: ele relê os **últimos 45 dias até hoje**. A silver mantém, para cada data, a versão mais recente.
+
+### 6.1 Dois caminhos de gravação na bronze
+
+| Caminho | Quando | Como |
+|---|---|---|
+| Postgres direto | computador local, n8n | `DATABASE_URL` + psycopg |
+| HTTPS (Supabase Data API) | ambientes sem acesso à porta 5432 | `public.ingerir_bronze` e `public.consultar_bronze`, funções `security definer` que só inserem ou consultam e exigem uma **chave de ingestão** (o banco guarda apenas o sha256 em `bronze.chave_ingestao`) |
+
+Os dois caminhos gravam exatamente o mesmo registro; o script escolhe pelo `.env`.
+
 ## 7. Stack e execução
 
 | Camada | Tecnologia |

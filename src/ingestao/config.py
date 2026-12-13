@@ -49,6 +49,7 @@ SERIES_BCB = {
 }
 BCB_DATA_INICIAL = "2017-01-01"
 BCB_JANELA_MAX_DIAS = 365 * 10 - 5  # margem de segurança
+BCB_REVISAO_DIAS = 45               # incremental relê os últimos 45 dias (ver carga.py)
 
 # Rede
 TIMEOUT_S = 30
