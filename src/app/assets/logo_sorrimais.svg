@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SorriMais Odontologia">
+  <path d="M20 7c-8.3 0-14 6.2-14 14.6 0 6.6 2.9 10.6 4.9 16.6 2.3 7 3.2 19.8 9.4 19.8 5.2 0 5.3-11.4 9.4-11.4h0.6c4.1 0 4.2 11.4 9.4 11.4 6.2 0 7.1-12.8 9.4-19.8 2-6 4.9-10 4.9-16.6C54 13.2 48.3 7 40 7c-4.6 0-7.4 2.6-10 2.6S24.6 7 20 7z" fill="#0A8F82"/>
+  <path d="M19.5 25.5c5.5 6.4 15.5 6.4 21 0" fill="none" stroke="#F6F7F4" stroke-width="4.2" stroke-linecap="round"/>
+  <circle cx="52" cy="12" r="10" fill="#F2B544" stroke="#13233A" stroke-width="2.5"/>
+  <path d="M52 7.2v9.6M47.2 12h9.6" stroke="#13233A" stroke-width="3" stroke-linecap="round"/>
+</svg>

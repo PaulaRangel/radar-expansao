@@ -6,6 +6,7 @@ Rodar localmente:  streamlit run src/app/Home.py
 from __future__ import annotations
 
 import sys
+from html import escape
 from pathlib import Path
 
 import pandas as pd
@@ -15,13 +16,57 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dados import ler  # noqa: E402
 
-st.set_page_config(page_title="Radar de Expansão · Clínicas Odontológicas", page_icon="🦷", layout="wide")
+st.set_page_config(page_title="Radar de Expansão · SorriMais Odontologia",
+                   page_icon=str(Path(__file__).resolve().parent / "assets" / "icone_sorrimais.png"), layout="wide")
 
-# Paleta categórica de referência (ordem fixa; validada para barras adjacentes)
-COR = {"renda": "#257de0", "crescimento": "#f47230", "mercado": "#00b894", "dinamismo": "#f2a600"}
-TEXTO_2 = "#666666"
-GRADE = "rgba(0,0,0,0.08)"
-LEITURA = {"favoravel": ("🟢", "favorável"), "neutro": ("🟡", "neutro"), "desfavoravel": ("🔴", "desfavorável")}
+# Identidade visual (mesma dos slides do pitch)
+TINTA, PAPEL, TEAL, TEAL_CLARO, AMBAR, CORAL = "#13233A", "#F6F7F4", "#0A8F82", "#D6EBE7", "#F2B544", "#C8553D"
+# Paleta categórica do gráfico (ordem fixa; validada para barras adjacentes e daltonismo)
+COR = {"renda": "#0A8F82", "crescimento": "#E9A23B", "mercado": "#3E6FB0", "dinamismo": "#E07A5F"}
+TEXTO_2 = "#5B6778"
+GRADE = "rgba(19,35,58,0.08)"
+LEITURA = {"favoravel": ("▲", "favorável", TEAL), "neutro": ("●", "neutro", AMBAR), "desfavoravel": ("▼", "desfavorável", CORAL)}
+LOGO_SVG = (Path(__file__).resolve().parent / "assets" / "logo_sorrimais.svg").read_text(encoding="utf-8")
+
+st.markdown(f"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap');
+html, body, [class*="st-"], .stMarkdown {{ font-family: 'Inter', sans-serif; }}
+.block-container {{ padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1400px; }}
+header[data-testid="stHeader"] {{ background: transparent; height: 0; }}
+section[data-testid="stSidebar"] > div {{ background: {TEAL_CLARO}; }}
+section[data-testid="stSidebar"] .block-container, [data-testid="stSidebarUserContent"] {{ padding-top: 1.5rem; }}
+h1, h2, h3, h4 {{ font-family: 'Space Grotesk', sans-serif !important; color: {TINTA}; }}
+.faixa {{ background: {TINTA}; border-radius: 20px; padding: 28px 32px; display: flex; gap: 24px; align-items: center; }}
+.faixa svg {{ width: 72px; height: 72px; flex: none; }}
+.faixa .marca {{ font-family: 'Space Grotesk', sans-serif; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: #5FC3B6; font-weight: 700; }}
+.faixa .marca b {{ color: {AMBAR}; }}
+.faixa h1 {{ color: {PAPEL} !important; font-size: 30px !important; line-height: 1.15 !important; margin: 4px 0 6px !important; padding: 0 !important; }}
+.faixa p {{ color: #C3D3DA; font-size: 15px; margin: 0; }}
+.faixa .versao {{ margin-left: auto; text-align: right; color: #C3D3DA; font-size: 13px; line-height: 1.6; flex: none; }}
+.top5 {{ display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 20px 0 8px; }}
+.card {{ background: #FFFFFF; border: 1px solid #DCE3E1; border-top: 6px solid {TEAL}; border-radius: 14px; padding: 14px 14px; display: flex; flex-direction: column; gap: 10px; }}
+.card .topo {{ display: flex; justify-content: space-between; align-items: center; }}
+.card .pos {{ background: {TEAL_CLARO}; color: {TEAL}; font-family: 'Space Grotesk', sans-serif; font-weight: 700; border-radius: 999px; padding: 2px 12px; font-size: 15px; }}
+.card .nota {{ font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 24px; color: {TINTA}; line-height: 1; }}
+.card .nota small {{ font-size: 12px; color: {TEXTO_2}; font-weight: 500; margin-right: 4px; }}
+.card .nome {{ font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px; color: {TINTA}; line-height: 1.2; min-height: 2.4em; }}
+.card dl {{ margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; font-size: 13px; margin-top: auto; }}
+.card dt {{ color: {TEXTO_2}; }}
+.card dd {{ margin: 0; text-align: right; color: {TINTA}; font-weight: 600; }}
+.momento {{ display: grid; grid-template-columns: 1.1fr repeat(3, 1fr); gap: 14px; margin: 14px 0 22px; }}
+.resumo {{ border-radius: 14px; padding: 16px 18px; color: {TINTA}; display: flex; flex-direction: column; justify-content: center; }}
+.resumo span {{ font-size: 13px; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; }}
+.resumo strong {{ font-family: 'Space Grotesk', sans-serif; font-size: 30px; }}
+.ind {{ background: #FFFFFF; border: 1px solid #DCE3E1; border-left: 6px solid; border-radius: 14px; padding: 14px 16px; }}
+.ind .rot {{ font-size: 13px; color: {TEXTO_2}; }}
+.ind .val {{ font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; color: {TINTA}; }}
+.ind .det {{ font-size: 13px; color: {TEXTO_2}; }}
+.ind .leit {{ font-size: 13px; font-weight: 600; margin-top: 4px; }}
+@media (max-width: 1100px) {{ .top5 {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }} }}
+@media (max-width: 900px) {{ .momento {{ grid-template-columns: 1fr 1fr; }} .faixa .versao {{ display: none; }} .top5 {{ grid-template-columns: 1fr 1fr; }} }}
+</style>
+""", unsafe_allow_html=True)
 
 
 def fmt_num(v, casas=0):
@@ -58,7 +103,6 @@ with st.sidebar:
     ufs_disp = sorted(ranking[ranking["regiao"].isin(f_regiao)]["uf"].unique() if f_regiao else ranking["uf"].unique())
     f_uf = st.multiselect("Estado", ufs_disp, placeholder="Todos")
     top_n = st.slider("Quantos municípios no gráfico", 5, 30, 15)
-    st.caption(f"Parâmetros do ranking: **{p['versao']}** · população {ano_pop} · PIB {ano_pib}")
 
 filtro = ranking.copy()
 if f_regiao:
@@ -70,36 +114,50 @@ filtro["posicao_filtro"] = filtro.index + 1
 escopo = ", ".join(f_uf) if f_uf else (", ".join(f_regiao) if f_regiao else "Brasil")
 
 # ------------------------------------------------------------------ cabeçalho: a resposta em 30 segundos
-st.title("Radar de Expansão · SorriMais Odontologia")
-st.markdown(f"**Onde abrir as próximas 5 clínicas** — melhores municípios fora das capitais, "
-            f"de {fmt_num(p['pop_min'])} a {fmt_num(p['pop_max'])} habitantes · escopo: **{escopo}**")
+st.markdown(f"""
+<div class="faixa">
+  {LOGO_SVG}
+  <div>
+    <div class="marca">Sorri<b>Mais</b> Odontologia · Radar de Expansão</div>
+    <h1>Onde abrir as próximas 5 clínicas</h1>
+    <p>Melhores municípios fora das capitais, de {fmt_num(p['pop_min'])} a {fmt_num(p['pop_max'])} habitantes · escopo: <b>{escape(escopo)}</b></p>
+  </div>
+  <div class="versao">Parâmetros {escape(str(p['versao']))}<br>População {ano_pop} · PIB {ano_pib}</div>
+</div>
+""", unsafe_allow_html=True)
 
-top5 = filtro.head(5)
-cols = st.columns(5)
-for c, (_, r) in zip(cols, top5.iterrows()):
-    with c, st.container(border=True):
-        st.caption(f"#{r['posicao_filtro']}  ·  nota {fmt_num(r['nota_final'], 1)}")
-        st.markdown(f"**{r['municipio']} ({r['uf']})**")
-        st.caption(f"{fmt_num(r['pop_recente'])} hab. · PIB/hab. R$ {fmt_num(r['pib_per_capita'] / 1000)} mil · "
-                   f"pop. {fmt_pct(r['cresc_pop_aa'], 2)} a.a.")
+cartoes = []
+for _, r in filtro.head(5).iterrows():
+    cartoes.append(f"""
+<div class="card">
+  <div class="topo"><span class="pos">#{r['posicao_filtro']}</span><span class="nota"><small>nota</small>{fmt_num(r['nota_final'], 1)}</span></div>
+  <div class="nome">{escape(r['municipio'])} ({r['uf']})</div>
+  <dl>
+    <dt>População</dt><dd>{fmt_num(r['pop_recente'])}</dd>
+    <dt>PIB/hab.</dt><dd>R$ {fmt_num(r['pib_per_capita'] / 1000)} mil</dd>
+    <dt>Cresc. pop.</dt><dd>{fmt_pct(r['cresc_pop_aa'], 2)} a.a.</dd>
+  </dl>
+</div>""")
+st.markdown('<div class="top5">' + "".join(cartoes) + "</div>", unsafe_allow_html=True)
 
 t = timing.iloc[0]
-ic, txt = LEITURA[t["resumo"]]
-st.markdown(f"##### {ic} Momento para investir: **{txt}**")
-m1, m2, m3 = st.columns(3)
-for col, rot, val, var, leit, nota in [
-    (m1, "Meta Selic", fmt_pct(t["selic_meta_fim_mes"], 2, False), f"{fmt_num(t['selic_var_12m_pp'], 2)} p.p. em 12 meses",
-     t["leitura_selic"], "Juro menor barateia o financiamento da obra e o parcelamento dos pacientes."),
-    (m2, "IPCA 12 meses", fmt_pct(t["ipca_12m"], 2, False), f"era {fmt_pct(t['ipca_12m_3m_antes'], 2, False)} três meses antes",
-     t["leitura_ipca"], "Inflação acima de 4,5% e subindo pressiona custos e o orçamento das famílias."),
-    (m3, "Dólar (média do mês)", f"R$ {fmt_num(t['dolar_medio_mes'], 2)}", f"{fmt_pct(t['dolar_var_12m_pct'])} em 12 meses",
-     t["leitura_dolar"], "Scanner intraoral, autoclave e implantes são importados."),
-]:
-    i2, l2 = LEITURA[leit]
-    col.metric(rot, val, var, delta_color="off", help=nota)
-    col.caption(f"{i2} {l2}")
-
-st.divider()
+_, txt_res, cor_res = LEITURA[t["resumo"]]
+indicadores_macro = [
+    ("Meta Selic", fmt_pct(t["selic_meta_fim_mes"], 2, False), f"{fmt_num(t['selic_var_12m_pp'], 2)} p.p. em 12 meses",
+     t["leitura_selic"], "Juro menor barateia a obra e o parcelamento dos pacientes."),
+    ("IPCA 12 meses", fmt_pct(t["ipca_12m"], 2, False), f"era {fmt_pct(t['ipca_12m_3m_antes'], 2, False)} três meses antes",
+     t["leitura_ipca"], "Inflação acima de 4,5% e subindo pressiona custos e famílias."),
+    ("Dólar (média do mês)", f"R$ {fmt_num(t['dolar_medio_mes'], 2)}", f"{fmt_pct(t['dolar_var_12m_pct'])} em 12 meses",
+     t["leitura_dolar"], "Scanner, autoclave e implantes são importados."),
+]
+blocos = [f'<div class="resumo" style="background:{cor_res}26;border:2px solid {cor_res}"><span>Momento para investir</span>'
+          f'<strong>{txt_res.capitalize()}</strong></div>']
+for rot, val, det, leit, dica in indicadores_macro:
+    simb, palavra, cor = LEITURA[leit]
+    blocos.append(f'<div class="ind" style="border-left-color:{cor}" title="{escape(dica)}"><div class="rot">{rot}</div>'
+                  f'<div class="val">{val}</div><div class="det">{det}</div>'
+                  f'<div class="leit" style="color:{"#7A5200" if leit == "neutro" else cor}">{simb} {palavra}</div></div>')
+st.markdown('<div class="momento">' + "".join(blocos) + "</div>", unsafe_allow_html=True)
 
 aba_rank, aba_mun, aba_macro, aba_rev, aba_met = st.tabs(
     ["Ranking", "Ficha do município", "Cenário econômico", f"Revisar manualmente ({len(revisar)})", "Como o ranking é calculado"])
@@ -119,8 +177,8 @@ with aba_rank:
                     hovertemplate=f"<b>%{{y}}</b><br>{rotulos[k]}: nota %{{customdata:.1f}} × {pesos[k]:.0%} = %{{x:.1f}} pts<extra></extra>")
     fig.add_scatter(y=nomes, x=dados["nota_final"], mode="text", text=[fmt_num(v, 1) for v in dados["nota_final"]],
                     textposition="middle right", textfont=dict(color=TEXTO_2, size=12), showlegend=False, hoverinfo="skip")
-    fig.update_layout(barmode="stack", height=max(360, 28 * len(dados) + 120), margin=dict(l=10, r=40, t=40, b=10),
-                      legend=dict(orientation="h", y=1.06, x=0, title=None, traceorder="normal"), plot_bgcolor="white",
+    fig.update_layout(barmode="stack", paper_bgcolor="rgba(0,0,0,0)", height=max(360, 28 * len(dados) + 120), margin=dict(l=10, r=40, t=40, b=10),
+                      legend=dict(orientation="h", y=1.06, x=0, title=None, traceorder="normal"), plot_bgcolor="rgba(0,0,0,0)",
                       xaxis=dict(title="Nota final (0–100) = soma das contribuições ponderadas", range=[0, 105],
                                  gridcolor=GRADE, zeroline=False),
                       yaxis=dict(tickfont=dict(size=12)), bargap=0.35, hoverlabel=dict(bgcolor="white"))
@@ -205,15 +263,15 @@ with aba_macro:
             f.add_hline(y=ref[0], line=dict(color=TEXTO_2, width=1, dash="dot"), annotation_text=ref[1],
                         annotation_position="top left", annotation_font_color=TEXTO_2)
         f.update_layout(title=dict(text=titulo, font=dict(size=15)), height=300, margin=dict(l=10, r=10, t=50, b=10),
-                        showlegend=False, plot_bgcolor="white", hovermode="x unified",
+                        showlegend=False, plot_bgcolor="rgba(0,0,0,0)", hovermode="x unified",
                         xaxis=dict(gridcolor=GRADE), yaxis=dict(gridcolor=GRADE, ticksuffix=sufixo))
         return f
 
     a, b, c = st.columns(3)
-    a.plotly_chart(linha(desde, "selic_meta_fim_mes", "Meta Selic (% a.a.)", "%", COR["renda"]), width="stretch")
-    b.plotly_chart(linha(desde, "ipca_12m", "IPCA acumulado em 12 meses", "%", COR["crescimento"], (4.5, "teto da meta (4,5%)")),
+    a.plotly_chart(linha(desde, "selic_meta_fim_mes", "Meta Selic (% a.a.)", "%", TEAL), width="stretch")
+    b.plotly_chart(linha(desde, "ipca_12m", "IPCA acumulado em 12 meses", "%", "#C07D12", (4.5, "teto da meta (4,5%)")),
                    width="stretch")
-    c.plotly_chart(linha(desde, "dolar_medio_mes", "Dólar — média mensal (R$)", "", COR["mercado"], casas=2), width="stretch")
+    c.plotly_chart(linha(desde, "dolar_medio_mes", "Dólar — média mensal (R$)", "", "#3E6FB0", casas=2), width="stretch")
     with st.expander("Tabela mensal"):
         st.dataframe(macro.sort_values("ano_mes", ascending=False).drop(columns=["atualizado_em"], errors="ignore"),
                      hide_index=True, width="stretch")
