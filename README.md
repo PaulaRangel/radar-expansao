@@ -4,7 +4,7 @@
 
 Projeto Integrador da Fase 2 da Pós Tech em Engenharia de Dados & IA (Xperiun), feito individualmente e construído com IA como parceira de desenvolvimento.
 
-🔗 **App:** _link do Streamlit Cloud (em publicação)_
+🔗 **App:** https://radar-expansao-2oubyzpavqgym7vvyd29ms.streamlit.app/ · **Pitch:** https://claude.ai/artifact/LSUEkkt5tbDHq2cM5AiecL
 
 ![Dashboard](docs/app_home.png)
 
