@@ -115,4 +115,4 @@ Um arquivo por etapa em `prompts/NN-etapa.md`, com uma seção por prompt releva
 **O que eu ajustei:** (correções, decisões humanas, o que a IA errou)
 ```
 
-O campo "O que eu ajustei" é preenchido pela pessoa responsável depois da revisão, nunca pela IA.
+O campo "O que eu ajustei" registra apenas decisões e intervenções reais da pessoa responsável. Pode ser redigido pela IA, a pedido dela, a partir do que ficou registrado na conversa, mas nunca inventa ajustes e é sempre revisado por ela.

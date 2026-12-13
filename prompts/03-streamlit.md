@@ -7,7 +7,7 @@
 - `src/app/Home.py` + `dados.py`: cabeçalho com as 5 cidades recomendadas e o sinal de timing (resposta em 30 s), abas Ranking (barras empilhadas com a contribuição ponderada de cada critério + tabela + CSV), Ficha do município, Cenário econômico (3 gráficos separados, sem eixo duplo), Revisar manualmente e Método.
 - Teste automatizado com `streamlit.testing.AppTest` (sem exceções, filtro por UF funcionando) e capturas de tela com Chrome headless (`docs/app_*.png`).
 - Ajustes após olhar a tela: nomes longos quebravam nos cartões; ordem da legenda invertida.
-**O que eu ajustei:** _(preencher)_
+**O que eu ajustei:** Publiquei o app no Streamlit Cloud. Na primeira tentativa fiz o deploy sem configurar os secrets e o app exibiu o aviso de configuração ausente; resolvi cadastrando a URL e a chave publicável nas configurações do app. Vale ressaltar que essa chave é somente de leitura e enxerga apenas a camada gold.
 
 # Etapa 6 — Automação com n8n
 
@@ -16,4 +16,4 @@
 **O que a IA entregou:** workflow `Radar de Expansão · Atualização semanal` (14 nós, 2 grupos) criado pelo conector do n8n a partir de código SDK (`n8n/workflow_sdk.ts`). Teste manual: sucesso em 11 s, 2 chamadas ao BCB, 1 registro novo, silver e gold atualizadas, log gravado.
 **Achado no teste:** a janela da Selic era idêntica à gravada pelo script Python e o n8n não duplicou → o hash canônico é o mesmo nos dois caminhos.
 **Problemas:** a credencial não aparecia na primeira instância consultada (havia duas conexões de n8n); o n8n exigia "Ignore SSL Issues" para o certificado do Supabase.
-**O que eu ajustei:** _(preencher)_
+**O que eu ajustei:** Corrigi uma premissa da IA sobre a infraestrutura: o n8n em n8n.rangelpower.com é a minha instância local, que não fica ligada o tempo todo, enquanto a instância da VPS é automacao.rangelpower.com. Criei a credencial do Postgres, que só conectou depois de ativar a opção de ignorar a validação do certificado SSL, e, no fim, ela foi criada na VPS, o que acabou sendo a escolha certa para um agendamento semanal. Depois do teste, publiquei o workflow, exportei o JSON e registrei o print da execução bem-sucedida. Por fim, autorizei o app do Claude no meu GitHub para que os commits pudessem ser enviados ao repositório.
