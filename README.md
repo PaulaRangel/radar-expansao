@@ -4,7 +4,7 @@
 
 Projeto Integrador da Fase 2 da Pós Tech em Engenharia de Dados & IA (Xperiun), feito individualmente e construído com IA como parceira de desenvolvimento.
 
-🔗 **App:** https://radar-expansao-2oubyzpavqgym7vvyd29ms.streamlit.app/ · **Pitch:** https://claude.ai/artifact/LSUEkkt5tbDHq2cM5AiecL
+🔗 **App:** https://radar-expansao-2oubyzpavqgym7vvyd29ms.streamlit.app/ · **Pitch (PDF):** [docs/pitch_radar_expansao.pdf](docs/pitch_radar_expansao.pdf)
 
 ![Dashboard](docs/app_home.png)
 
