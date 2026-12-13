@@ -22,6 +22,14 @@ insert into gold.parametros_ranking
 values ('v1', 0.35, 0.30, 0.20, 0.15, 30000, 500000, true, true)
 on conflict (versao) do nothing;
 
+-- v2 (decisão de 13/12/2026): municípios com PIB per capita atípico saem do ranking principal
+alter table gold.parametros_ranking add column if not exists excluir_pib_atipico boolean not null default false;
+update gold.parametros_ranking set ativo = false where versao = 'v1';
+insert into gold.parametros_ranking
+    (versao, peso_renda, peso_crescimento, peso_mercado, peso_dinamismo, pop_min, pop_max, excluir_capitais, excluir_pib_atipico, ativo)
+values ('v2', 0.35, 0.30, 0.20, 0.15, 30000, 500000, true, true, true)
+on conflict (versao) do update set ativo = true, excluir_pib_atipico = true;
+
 -- ------------------------------------------------------------------ tabelas
 -- P3, P4 + base do ranking
 create table if not exists gold.indicadores_municipio (
@@ -192,6 +200,7 @@ begin
         where pop_recente between p.pop_min and p.pop_max
           and (not p.excluir_capitais or not eh_capital)
           and pib_per_capita is not null and cresc_pop_aa is not null and cresc_pib_real_pct is not null
+          and (not p.excluir_pib_atipico or not coalesce(alerta_pib_atipico, false))
     ),
     notas as (
         select e.*,
@@ -294,3 +303,15 @@ select mes_selic, selic_meta_fim_mes, selic_var_12m_pp,
        case when s_selic + s_ipca + s_dolar >= 1 then 'favoravel'
             when s_selic + s_ipca + s_dolar <= -1 then 'desfavoravel' else 'neutro' end as resumo
 from leitura;
+
+-- ------------------------------------------------------------------ lista para revisão manual (v2)
+create or replace view gold.revisar_manualmente with (security_invoker = true) as
+select i.cod_municipio, i.municipio, i.uf, i.regiao, i.pop_recente, i.pib_per_capita, i.pib_per_capita_uf,
+       i.cresc_pop_aa, i.cresc_pib_real_pct,
+       'PIB per capita acima do p99 nacional: provável efeito de royalties, refinaria ou grande indústria; não reflete a renda das famílias' as motivo
+from gold.indicadores_municipio i
+join gold.parametros_ranking p on p.ativo
+where i.alerta_pib_atipico
+  and i.pop_recente between p.pop_min and p.pop_max
+  and (not p.excluir_capitais or not i.eh_capital)
+order by i.pib_per_capita desc;

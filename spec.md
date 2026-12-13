@@ -154,6 +154,7 @@ Formato longo nos fatos municipais: um indicador novo (ex.: dentistas por munic�
 | `peso_renda`, `peso_crescimento`, `peso_mercado`, `peso_dinamismo` | 0.35, 0.30, 0.20, 0.15 |
 | `pop_min`, `pop_max` | 30000, 500000 |
 | `excluir_capitais boolean` | true |
+| `excluir_pib_atipico boolean` | true (v2) |
 | `ativo boolean` | true (só uma versão ativa) |
 
 **`gold.indicadores_municipio`** — uma linha por município
@@ -174,6 +175,8 @@ Formato longo nos fatos municipais: um indicador novo (ex.: dentistas por munic�
 
 `ano_mes`, `selic_meta_fim_mes`, `dolar_medio_mes`, `ipca_mes`, `ipca_12m`,
 `selic_var_12m_pp`, `dolar_var_12m_pct`
+
+**`gold.revisar_manualmente`** (view) — municípios que passariam no filtro de porte, mas têm PIB per capita atípico (p99). Exibidos à parte no dashboard.
 
 **`gold.sinal_timing`** (view) — uma linha com o último mês e a leitura favorável/neutra/desfavorável de cada indicador e o resumo (regras no PRD §4.3).
 

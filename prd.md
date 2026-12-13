@@ -8,7 +8,7 @@
 | Produto | Radar de Expansão (Bússola Pública) |
 | Vertical | Rede de clínicas odontológicas (cliente fictício: **SorriMais Odontologia**) |
 | Responsável | Ana Paula Rangel |
-| Versão | 1.0 — dez/2026 |
+| Versão | 1.1 — dez/2026 (parâmetros do ranking: v2) |
 | Status | Em revisão |
 
 ---
@@ -51,7 +51,8 @@ Um município só entra no ranking se:
 
 - tiver **população estimada mais recente entre 30.000 e 500.000 habitantes** (abaixo disso não sustenta uma clínica com ticket alto; acima, o mercado é de capital e já está saturado pela concorrência);
 - **não for capital** de UF (a rede já está lá);
-- tiver todos os indicadores dos critérios disponíveis (sem nulos).
+- tiver todos os indicadores dos critérios disponíveis (sem nulos);
+- **não tiver PIB per capita atípico** (acima do percentil 99 nacional). *(Incluído na v2 — ver §4.4.)*
 
 ### 4.2 Critérios e pesos
 
@@ -75,6 +76,13 @@ Cada critério vira uma nota de 0 a 100 por **percentil nacional** entre os muni
 | Dólar — variação em 12 meses | Estável ou em queda (equipamentos importados mais baratos) | Alta acima de 10% |
 
 O painel mostra cada indicador com seta e cor, e uma frase-resumo: *"Momento favorável / neutro / desfavorável para investir em novas unidades"*.
+
+### 4.4 Histórico de versões dos parâmetros
+
+| Versão | Mudança | Motivo |
+|---|---|---|
+| v1 | Pesos 35/30/20/15, filtro 30–500 mil hab., sem capitais | Versão inicial |
+| v2 | Exclui do ranking principal os municípios com PIB per capita acima do p99 nacional; eles vão para a lista **"revisar manualmente"** (`gold.revisar_manualmente`) | Na v1, 9 dos 50 primeiros tinham PIB inflado por royalties de petróleo, refinaria ou polo industrial (Maricá ficou em 1º com R$ 656 mil per capita). Para tratamento particular, esse PIB não vira renda das famílias. |
 
 ## 5. Escopo
 
