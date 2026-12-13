@@ -244,7 +244,7 @@ Os dois caminhos gravam exatamente o mesmo registro; o script escolhe pelo `.env
 | Banco | Supabase (PostgreSQL 15), schemas `bronze`, `silver`, `gold` |
 | Transformação | funções PL/pgSQL versionadas em `sql/` |
 | Orquestração | n8n (Schedule Trigger + Postgres + Execute Command/HTTP) |
-| App | Streamlit + Plotly, deploy no Streamlit Cloud |
+| App | Streamlit + Plotly, deploy no Streamlit Cloud. Lê a gold pela Supabase Data API com a chave publicável (somente leitura; bronze e silver não são expostas) |
 | Versionamento | Git + GitHub |
 
 Como rodar:
