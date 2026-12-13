@@ -31,7 +31,7 @@ LOGO_SVG = (Path(__file__).resolve().parent / "assets" / "logo_sorrimais.svg").r
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap');
-html, body, [class*="st-"], .stMarkdown {{ font-family: 'Inter', sans-serif; }}
+.stApp {{ font-family: 'Inter', sans-serif; }}
 .block-container {{ padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1400px; }}
 header[data-testid="stHeader"] {{ background: transparent; height: 0; }}
 section[data-testid="stSidebar"] > div {{ background: {TEAL_CLARO}; }}
@@ -41,9 +41,10 @@ h1, h2, h3, h4 {{ font-family: 'Space Grotesk', sans-serif !important; color: {T
 .faixa svg {{ width: 72px; height: 72px; flex: none; }}
 .faixa .marca {{ font-family: 'Space Grotesk', sans-serif; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: #5FC3B6; font-weight: 700; }}
 .faixa .marca b {{ color: {AMBAR}; }}
-.faixa h1 {{ color: {PAPEL} !important; font-size: 30px !important; line-height: 1.15 !important; margin: 4px 0 6px !important; padding: 0 !important; }}
+.faixa .titulo {{ font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: {PAPEL}; font-size: 30px; line-height: 1.15; margin: 6px 0 8px; }}
 .faixa p {{ color: #C3D3DA; font-size: 15px; margin: 0; }}
 .faixa .versao {{ margin-left: auto; text-align: right; color: #C3D3DA; font-size: 13px; line-height: 1.6; flex: none; }}
+.painel {{ container-type: inline-size; }}
 .top5 {{ display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 20px 0 8px; }}
 .card {{ background: #FFFFFF; border: 1px solid #DCE3E1; border-top: 6px solid {TEAL}; border-radius: 14px; padding: 14px 14px; display: flex; flex-direction: column; gap: 10px; }}
 .card .topo {{ display: flex; justify-content: space-between; align-items: center; }}
@@ -53,6 +54,7 @@ h1, h2, h3, h4 {{ font-family: 'Space Grotesk', sans-serif !important; color: {T
 .card .nome {{ font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px; color: {TINTA}; line-height: 1.2; min-height: 2.4em; }}
 .card dl {{ margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; font-size: 13px; margin-top: auto; }}
 .card dt {{ color: {TEXTO_2}; }}
+.card dt, .card dd {{ white-space: nowrap; }}
 .card dd {{ margin: 0; text-align: right; color: {TINTA}; font-weight: 600; }}
 .momento {{ display: grid; grid-template-columns: 1.1fr repeat(3, 1fr); gap: 14px; margin: 14px 0 22px; }}
 .resumo {{ border-radius: 14px; padding: 16px 18px; color: {TINTA}; display: flex; flex-direction: column; justify-content: center; }}
@@ -63,8 +65,15 @@ h1, h2, h3, h4 {{ font-family: 'Space Grotesk', sans-serif !important; color: {T
 .ind .val {{ font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; color: {TINTA}; }}
 .ind .det {{ font-size: 13px; color: {TEXTO_2}; }}
 .ind .leit {{ font-size: 13px; font-weight: 600; margin-top: 4px; }}
-@media (max-width: 1100px) {{ .top5 {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }} }}
-@media (max-width: 900px) {{ .momento {{ grid-template-columns: 1fr 1fr; }} .faixa .versao {{ display: none; }} .top5 {{ grid-template-columns: 1fr 1fr; }} }}
+@container (max-width: 1080px) {{
+  .top5 {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }}
+  .momento {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+  .faixa .titulo {{ font-size: 25px; }}
+}}
+@container (max-width: 640px) {{
+  .top5 {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+  .faixa {{ flex-wrap: wrap; }} .faixa .versao {{ display: none; }}
+}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -115,15 +124,15 @@ escopo = ", ".join(f_uf) if f_uf else (", ".join(f_regiao) if f_regiao else "Bra
 
 # ------------------------------------------------------------------ cabeçalho: a resposta em 30 segundos
 st.markdown(f"""
-<div class="faixa">
+<div class="painel"><div class="faixa">
   {LOGO_SVG}
   <div>
     <div class="marca">Sorri<b>Mais</b> Odontologia · Radar de Expansão</div>
-    <h1>Onde abrir as próximas 5 clínicas</h1>
+    <div class="titulo">Onde abrir as próximas 5 clínicas</div>
     <p>Melhores municípios fora das capitais, de {fmt_num(p['pop_min'])} a {fmt_num(p['pop_max'])} habitantes · escopo: <b>{escape(escopo)}</b></p>
   </div>
   <div class="versao">Parâmetros {escape(str(p['versao']))}<br>População {ano_pop} · PIB {ano_pib}</div>
-</div>
+</div></div>
 """, unsafe_allow_html=True)
 
 cartoes = []
@@ -135,10 +144,10 @@ for _, r in filtro.head(5).iterrows():
   <dl>
     <dt>População</dt><dd>{fmt_num(r['pop_recente'])}</dd>
     <dt>PIB/hab.</dt><dd>R$ {fmt_num(r['pib_per_capita'] / 1000)} mil</dd>
-    <dt>Cresc. pop.</dt><dd>{fmt_pct(r['cresc_pop_aa'], 2)} a.a.</dd>
+    <dt>Cresc./ano</dt><dd>{fmt_pct(r['cresc_pop_aa'], 2)}</dd>
   </dl>
 </div>""")
-st.markdown('<div class="top5">' + "".join(cartoes) + "</div>", unsafe_allow_html=True)
+st.markdown('<div class="painel"><div class="top5">' + "".join(cartoes) + "</div></div>", unsafe_allow_html=True)
 
 t = timing.iloc[0]
 _, txt_res, cor_res = LEITURA[t["resumo"]]
@@ -157,7 +166,7 @@ for rot, val, det, leit, dica in indicadores_macro:
     blocos.append(f'<div class="ind" style="border-left-color:{cor}" title="{escape(dica)}"><div class="rot">{rot}</div>'
                   f'<div class="val">{val}</div><div class="det">{det}</div>'
                   f'<div class="leit" style="color:{"#7A5200" if leit == "neutro" else cor}">{simb} {palavra}</div></div>')
-st.markdown('<div class="momento">' + "".join(blocos) + "</div>", unsafe_allow_html=True)
+st.markdown('<div class="painel"><div class="momento">' + "".join(blocos) + "</div></div>", unsafe_allow_html=True)
 
 aba_rank, aba_mun, aba_macro, aba_rev, aba_met = st.tabs(
     ["Ranking", "Ficha do município", "Cenário econômico", f"Revisar manualmente ({len(revisar)})", "Como o ranking é calculado"])

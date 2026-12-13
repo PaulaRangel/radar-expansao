@@ -37,11 +37,11 @@ Momento para investir: **neutro**. A Selic caiu 1,25 p.p. em 12 meses (favoráve
 flowchart LR
     IBGE["API IBGE"] --> ING
     BCB["API BCB (SGS)"] --> ING
-    ING["Python · src/ingestao<br/>carga inicial"] --> B
-    N8N["n8n · toda segunda 07:00<br/>carga incremental"] --> B
-    B[("bronze<br/>JSON como veio<br/>append-only")] -->|silver.refresh&#40;&#41;| S[("silver<br/>modelo estrela")]
-    S -->|gold.refresh&#40;&#41;| G[("gold<br/>ranking, indicadores,<br/>contexto macro")]
-    G -->|Data API, somente leitura| APP["Streamlit"]
+    ING["Python · src/ingestao<br/>carga inicial"] --> BRZ
+    N8N["n8n · toda segunda 07:00<br/>carga incremental"] --> BRZ
+    BRZ[("bronze<br/>JSON como veio<br/>append-only")] -->|"silver.refresh"| SLV[("silver<br/>modelo estrela")]
+    SLV -->|"gold.refresh"| GLD[("gold<br/>ranking, indicadores,<br/>contexto macro")]
+    GLD -->|"Data API, somente leitura"| APP["Streamlit"]
 ```
 
 | Camada | O que guarda |

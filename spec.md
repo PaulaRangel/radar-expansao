@@ -28,12 +28,12 @@ flowchart LR
 
     IBGE --> PY
     BCB --> PY
-    PY -->|INSERT append-only| B
-    B -->|silver.refresh&#40;&#41;| S
-    S -->|gold.refresh&#40;&#41;| G
+    PY -->|"INSERT append-only"| B
+    B -->|"silver.refresh"| S
+    S -->|"gold.refresh"| G
     G --> APP
-    N8N -->|verifica períodos novos<br/>dispara ingestão + refresh| PY
-    N8N -->|SELECT max período| S
+    N8N -->|"verifica períodos novos"| PY
+    N8N -->|"SELECT max período"| S
 ```
 
 Princípios:
