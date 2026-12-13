@@ -95,8 +95,8 @@ def ibge_ipca_ano(periodos_do_ano: list[str]) -> Resposta:
 
 def bcb_serie(codigo: int, inicio: date, fim: date) -> Resposta | None:
     """Série SGS entre duas datas (janela ≤ 10 anos). Retorna None se não houver dado no intervalo."""
-    if (fim - inicio).days > config.BCB_JANELA_MAX_DIAS:
-        raise ValueError("janela maior que 10 anos; divida a chamada")
+    if (fim - inicio).days > 365 * 10:
+        raise ValueError("a API do SGS aceita no máximo 10 anos por chamada")
     url = f"{config.BCB_BASE}/dados/serie/bcdata.sgs.{codigo}/dados"
     params = {
         "formato": "json",

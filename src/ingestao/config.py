@@ -48,7 +48,7 @@ SERIES_BCB = {
     10813: "dolar_compra",
 }
 BCB_DATA_INICIAL = "2017-01-01"
-BCB_JANELA_MAX_DIAS = 365 * 10 - 5  # margem de segurança
+BCB_JANELA_MAX_DIAS = 365 * 2       # a API aceita até 10 anos, mas 10 anos diários estouram o timeout
 BCB_REVISAO_DIAS = 45               # incremental relê os últimos 45 dias (ver carga.py)
 
 # Rede

@@ -72,7 +72,7 @@ Padrão: `/dados/serie/bcdata.sgs.{codigo}/dados?formato=json&dataInicial=dd/MM/
 | Meta Selic (Copom), % a.a. | 432 | diária | desde 01/01/2017 |
 | Dólar americano, compra (R$) | 10813 | diária | desde 01/01/2017 |
 
-Restrições: datas obrigatórias e janela máxima de 10 anos por chamada.
+Restrições: datas obrigatórias e janela máxima de 10 anos por chamada. Na prática, 10 anos de dados diários do dólar estouraram o timeout de 30 s três vezes seguidas na primeira carga; por isso o script usa **janelas de 2 anos**.
 
 ## 3. Estratégia de chamadas (limite da API do IBGE)
 
@@ -87,8 +87,8 @@ Pedir vários anos e variáveis para os 5.570 municípios de uma vez derruba a r
 | PIB (7 anos × 27 UFs) | 189 |
 | IPCA (1 chamada por ano, todos os meses do ano) | 7 |
 | Localidades | 3 |
-| BCB (2 séries × 1 janela) | 2 |
-| **Total** | **~606** |
+| BCB (2 séries × 5 janelas de 2 anos) | 10 |
+| **Total** | **~614** |
 
 Robustez:
 
@@ -188,7 +188,8 @@ Formato longo nos fatos municipais: um indicador novo (ex.: dentistas por munic�
 3. **Ausentes:** valores `'-'`, `'...'`, `'..'`, `'X'` e string vazia viram `NULL`. Linhas com valor nulo **são mantidas** na silver (permitem medir cobertura) e descartadas na gold.
 4. **Tipos:** valores numéricos com `::numeric`; período anual vira `ano::smallint`; período mensal `aaaamm` vira `to_date(periodo,'YYYYMM')`; datas do BCB `dd/MM/aaaa` viram `to_date(data,'DD/MM/YYYY')`.
 5. **Códigos:** `cod_municipio` = 7 dígitos (como o IBGE entrega); `cod_uf` = 2 primeiros dígitos; capital identificada por lista fixa das 27 capitais (códigos IBGE) em `sql/seeds`.
-6. **Deduplicação:** chave natural de cada fato como PK; carga por `insert ... on conflict do update` usando a versão vigente.
+6. **Deduplicação:** chave natural de cada fato como PK. Em cada grão (município × ano × indicador, data × série, mês × série) vale o registro de ingestão mais recente (`distinct on ... order by ingerido_em desc`). Isso trata as janelas sobrepostas do BCB e as recargas anuais do IPCA.
+8. **Reconstrução completa:** `silver.refresh()` trunca e reconstrói a silver inteira a partir da bronze em uma transação (cerca de 130 mil linhas, poucos segundos). A bronze é a fonte da verdade, então reconstruir é mais simples e mais seguro que um upsert incremental.
 7. **Calendário:** gerado com `generate_series` de 2017-01-01 até o fim do ano corrente.
 
 ### 5.2 Silver → Gold (`gold.refresh()`)
@@ -217,7 +218,7 @@ Executada pelo n8n toda segunda-feira às 07:00 (America/Sao_Paulo):
 4. Se algo foi inserido: `select silver.refresh(); select gold.refresh();`.
 5. Registra a execução em `silver.log_execucao` (início, fim, chamadas, linhas novas, erros).
 
-Reexecuções são seguras: a bronze é idempotente e os refresh usam upsert.
+Reexecuções são seguras: a bronze é idempotente e os refresh reconstroem silver e gold a partir dela.
 
 **Série 432 (Meta Selic):** o BCB publica datas **futuras** até a próxima reunião do Copom, e esses valores podem mudar. Por isso o incremental do BCB não parte da última data salva: ele relê os **últimos 45 dias até hoje**. A silver mantém, para cada data, a versão mais recente.
 
