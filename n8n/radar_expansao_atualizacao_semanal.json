@@ -1,0 +1,493 @@
+{
+  "name": "Radar de Expansão · Atualização semanal",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "ecf189bf-30e0-4f2c-a0cc-8ff1b9c7cdfa",
+      "name": "Toda segunda às 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select now() as inicio, json_build_object(\n  'pop_completos', coalesce((select json_agg(p) from (select parametros->>'periodo' p from bronze.api_raw\n      where recurso = 'agregado_6579' group by 1 having count(distinct parametros->>'uf') >= 27) x), '[]'::json),\n  'pib_completos', coalesce((select json_agg(p) from (select parametros->>'periodo' p from bronze.api_raw\n      where recurso = 'agregado_5938' group by 1 having count(distinct parametros->>'uf') >= 27) x), '[]'::json),\n  'ipca_meses', coalesce((select json_agg(distinct k) from bronze.api_raw a,\n      jsonb_array_elements(a.payload) e, jsonb_array_elements(e->'resultados') r,\n      jsonb_array_elements(r->'series') s, jsonb_object_keys(s->'serie') k\n      where a.recurso = 'agregado_7060'), '[]'::json),\n  'selic_ultima', (select max(to_date(e->>'data','DD/MM/YYYY')) from bronze.api_raw a, jsonb_array_elements(a.payload) e where a.recurso = 'sgs_432'),\n  'dolar_ultima', (select max(to_date(e->>'data','DD/MM/YYYY')) from bronze.api_raw a, jsonb_array_elements(a.payload) e where a.recurso = 'sgs_10813')\n) as estado;",
+        "options": {}
+      },
+      "id": "000bfe60-3dd1-415b-b47d-e6b42fff29a3",
+      "name": "Estado da bronze",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        240,
+        208
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "EhwjPQGE0k0qkyUU",
+          "name": "Supabase · Radar de Expansão"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://servicodados.ibge.gov.br/api/v3/agregados/6579/periodos",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "7a7c81f4-45bb-453f-9ead-ca3016661f78",
+      "name": "Períodos população (IBGE)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        464,
+        208
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "url": "https://servicodados.ibge.gov.br/api/v3/agregados/5938/periodos",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "b531741e-6017-4cea-8ff0-30142898aaba",
+      "name": "Períodos PIB (IBGE)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        688,
+        208
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "url": "https://servicodados.ibge.gov.br/api/v3/agregados/7060/periodos",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "638a2e7d-ae3f-4fba-aa99-f50db3ed941a",
+      "name": "Períodos IPCA (IBGE)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        208
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compara os períodos que as APIs oferecem com o que já está na bronze e lista só as chamadas novas.\n// Mesmas regras do src/ingestao/carga.py (spec.md §3 e §6).\nconst IBGE = 'https://servicodados.ibge.gov.br';\nconst BCB = 'https://api.bcb.gov.br';\nconst UFS = [11,12,13,14,15,16,17,21,22,23,24,25,26,27,28,29,31,32,33,35,41,42,43,50,51,52,53];\nconst est = $('Estado da bronze').first().json.estado;\nconst ids = (no) => $(no).all().map((i) => String(i.json.id));\nconst plano = [];\n\n// Agregados municipais: 1 período x 1 UF por chamada\nconst municipais = [\n  { ag: 6579, v: 9324, min: 2011, no: 'Períodos população (IBGE)', feitos: est.pop_completos || [] },\n  { ag: 5938, v: 37, min: 2017, no: 'Períodos PIB (IBGE)', feitos: est.pib_completos || [] },\n];\nfor (const m of municipais) {\n  const novos = ids(m.no).filter((p) => Number(p) >= m.min && !m.feitos.includes(p));\n  for (const p of novos) {\n    for (const uf of UFS) {\n      plano.push({\n        fonte: 'IBGE', recurso: 'agregado_' + m.ag,\n        url: IBGE + '/api/v3/agregados/' + m.ag + '/periodos/' + p + '/variaveis/' + m.v,\n        qs: { localidades: 'N6[N3[' + uf + ']]' },\n        parametros: { periodo: p, variavel: String(m.v), uf: String(uf) },\n      });\n    }\n  }\n}\n\n// IPCA: meses novos agrupados por ano; recarrega o ano inteiro (nova versão na bronze)\nconst mesesIpca = ids('Períodos IPCA (IBGE)').filter((p) => Number(p) >= 202001);\nconst feitosIpca = est.ipca_meses || [];\nconst anos = [...new Set(mesesIpca.filter((p) => !feitosIpca.includes(p)).map((p) => p.slice(0, 4)))].sort();\nfor (const ano of anos) {\n  const periodos = mesesIpca.filter((p) => p.startsWith(ano)).sort().join('|');\n  plano.push({\n    fonte: 'IBGE', recurso: 'agregado_7060',\n    url: IBGE + '/api/v3/agregados/7060/periodos/' + periodos + '/variaveis/63',\n    qs: { localidades: 'N1[all]' },\n    parametros: { ano: ano, periodos: periodos, variavel: '63' },\n  });\n}\n\n// BCB: relê os últimos 45 dias (a Meta Selic publica datas futuras que podem mudar), janelas de 2 anos\nconst hoje = $now.setZone('America/Sao_Paulo').startOf('day');\nconst fmt = (d) => d.toFormat('dd/MM/yyyy');\nconst series = [[432, est.selic_ultima], [10813, est.dolar_ultima]];\nfor (const [cod, ultima] of series) {\n  let ini = ultima ? DateTime.min(DateTime.fromISO(ultima), hoje).minus({ days: 45 }) : DateTime.fromISO('2017-01-01');\n  while (ini <= hoje) {\n    const fim = DateTime.min(ini.plus({ days: 730 }), hoje);\n    plano.push({\n      fonte: 'BCB', recurso: 'sgs_' + cod,\n      url: BCB + '/dados/serie/bcdata.sgs.' + cod + '/dados',\n      qs: { formato: 'json', dataInicial: fmt(ini), dataFinal: fmt(fim) },\n      parametros: { codigo: String(cod), dataInicial: fmt(ini), dataFinal: fmt(fim) },\n    });\n    ini = fim.plus({ days: 1 });\n  }\n}\n\nreturn plano.map((p) => ({ json: p }));"
+      },
+      "id": "f8afedb1-3365-4a19-905c-6fd8bc85c277",
+      "name": "Planejar chamadas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "={{ JSON.stringify($json.qs) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "d6af64c6-068f-487d-9c4d-136aaf858e33",
+      "name": "Chamar API (IBGE ou BCB)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        528
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Junta cada resposta com a chamada que a gerou. A bronze guarda o JSON exatamente como veio.\n// payload_txt é o JSON canônico (chaves ordenadas, sem espaços), igual ao hash do script Python.\nconst plano = $('Planejar chamadas').all();\nconst canon = (v) => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']'\n  : (v !== null && typeof v === 'object') ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}'\n  : JSON.stringify(v);\nconst saida = [];\n$input.all().forEach((r, i) => {\n  const p = plano[i].json;\n  const status = r.json.statusCode;\n  const body = r.json.body;\n  const vazio = body === undefined || body === null || (Array.isArray(body) && body.length === 0);\n  if (status !== 200 || vazio) return; // 404 do SGS = sem dados no intervalo; erros ficam no histórico do nó anterior\n  saida.push({ json: {\n    fonte: p.fonte, recurso: p.recurso, endpoint: p.url,\n    parametros: JSON.stringify(p.parametros), http_status: status, payload_txt: canon(body),\n  } });\n});\nreturn saida;"
+      },
+      "id": "d73724ce-c830-4af4-aa7c-67b85234bd34",
+      "name": "Preparar registros da bronze",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into bronze.api_raw (fonte, recurso, endpoint, parametros, http_status, payload, payload_hash)\nvalues ($1, $2, $3, $4::jsonb, $5::smallint, $6::jsonb,\n        encode(extensions.digest(convert_to($6::text, 'UTF8'), 'sha256'), 'hex'))\non conflict on constraint uq_api_raw_versao do nothing\nreturning bronze_id;",
+        "options": {
+          "queryReplacement": "={{ $json.fonte }},{{ $json.recurso }},{{ $json.endpoint }},{{ $json.parametros }},{{ $json.http_status }},{{ $json.payload_txt }}"
+        }
+      },
+      "id": "46a6e6c4-c421-49a5-8bff-e48b5ea8e9b5",
+      "name": "Gravar na bronze",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        688,
+        528
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "EhwjPQGE0k0qkyUU",
+          "name": "Supabase · Radar de Expansão"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const chamadas = $('Planejar chamadas').all();\nconst porRecurso = {};\nchamadas.forEach((c) => { porRecurso[c.json.recurso] = (porRecurso[c.json.recurso] || 0) + 1; });\nreturn [{ json: {\n  chamadas: chamadas.length,\n  chamadas_por_recurso: porRecurso,\n  respostas_validas: $('Preparar registros da bronze').all().length,\n  registros_novos: $input.all().filter((i) => i.json.bronze_id).length,\n} }];"
+      },
+      "id": "f2813e6d-d1f6-4b25-8e1d-8022c4f9e75e",
+      "name": "Resumo da ingestão",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.registros_novos }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "234ea973-cead-4af9-b193-18a6f0461d03",
+      "name": "Chegou dado novo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select silver.refresh() as silver, gold.refresh() as gold;",
+        "options": {}
+      },
+      "id": "a2a70580-af31-4d9e-b222-988605bd2a99",
+      "name": "Atualizar silver e gold",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1360,
+        416
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "EhwjPQGE0k0qkyUU",
+          "name": "Supabase · Radar de Expansão"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into silver.log_execucao (etapa, inicio, fim, detalhes) values ('n8n.atualizacao_semanal', $1::timestamptz, now(), $2::jsonb) returning id;",
+        "options": {
+          "queryReplacement": "={{ $('Estado da bronze').first().json.inicio }},{{ JSON.stringify(Object.assign({}, $('Resumo da ingestão').first().json, { silver: $json.silver || null, gold: $json.gold || null })) }}"
+        }
+      },
+      "id": "3b008e3f-2711-40fe-bd57-82377922072a",
+      "name": "Registrar execução",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1584,
+        416
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "EhwjPQGE0k0qkyUU",
+          "name": "Supabase · Radar de Expansão"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into silver.log_execucao (etapa, inicio, fim, detalhes) values ('n8n.atualizacao_semanal', $1::timestamptz, now(), $2::jsonb) returning id;",
+        "options": {
+          "queryReplacement": "={{ $('Estado da bronze').first().json.inicio }},{{ JSON.stringify($('Resumo da ingestão').first().json) }}"
+        }
+      },
+      "id": "a87ccc3d-969b-4626-8709-9b0b2b4b08da",
+      "name": "Registrar execução sem novidade",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1360,
+        624
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "EhwjPQGE0k0qkyUU",
+          "name": "Supabase · Radar de Expansão"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Toda segunda às 07:00": {
+      "main": [
+        [
+          {
+            "node": "Estado da bronze",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estado da bronze": {
+      "main": [
+        [
+          {
+            "node": "Períodos população (IBGE)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Períodos população (IBGE)": {
+      "main": [
+        [
+          {
+            "node": "Períodos PIB (IBGE)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Períodos PIB (IBGE)": {
+      "main": [
+        [
+          {
+            "node": "Períodos IPCA (IBGE)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Períodos IPCA (IBGE)": {
+      "main": [
+        [
+          {
+            "node": "Planejar chamadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planejar chamadas": {
+      "main": [
+        [
+          {
+            "node": "Chamar API (IBGE ou BCB)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chamar API (IBGE ou BCB)": {
+      "main": [
+        [
+          {
+            "node": "Preparar registros da bronze",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar registros da bronze": {
+      "main": [
+        [
+          {
+            "node": "Gravar na bronze",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gravar na bronze": {
+      "main": [
+        [
+          {
+            "node": "Resumo da ingestão",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumo da ingestão": {
+      "main": [
+        [
+          {
+            "node": "Chegou dado novo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chegou dado novo?": {
+      "main": [
+        [
+          {
+            "node": "Atualizar silver e gold",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar execução sem novidade",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar silver e gold": {
+      "main": [
+        [
+          {
+            "node": "Registrar execução",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "America/Sao_Paulo",
+    "executionTimeout": 1800,
+    "availableInMCP": true
+  },
+  "versionId": "3aca1291-44bd-49da-8615-eaa6c0a15386",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "450632f7c7d5390e8a048be5e395431f5c22f3107f775c8366d7e1fcb2cf2669"
+  },
+  "nodeGroups": [
+    {
+      "id": "2a27dbe1-a0d0-454c-a7be-4057ed1e5eaa",
+      "name": "Verificar o que é novo",
+      "nodeIds": [
+        "000bfe60-3dd1-415b-b47d-e6b42fff29a3",
+        "7a7c81f4-45bb-453f-9ead-ca3016661f78",
+        "b531741e-6017-4cea-8ff0-30142898aaba",
+        "638a2e7d-ae3f-4fba-aa99-f50db3ed941a",
+        "f8afedb1-3365-4a19-905c-6fd8bc85c277"
+      ],
+      "description": "Compara os períodos publicados pelo IBGE e BCB com o que já está na bronze"
+    },
+    {
+      "id": "4fe60dfb-62e3-4d9f-b2ad-fb114ddc6081",
+      "name": "Ingestão na bronze",
+      "nodeIds": [
+        "d6af64c6-068f-487d-9c4d-136aaf858e33",
+        "d73724ce-c830-4af4-aa7c-67b85234bd34",
+        "46a6e6c4-c421-49a5-8bff-e48b5ea8e9b5",
+        "f2813e6d-d1f6-4b25-8e1d-8022c4f9e75e"
+      ],
+      "description": "Chama só o que é novo e grava o JSON exatamente como veio (append-only)"
+    }
+  ],
+  "id": "rnss0SaV8Vx2EibX",
+  "tags": []
+}
