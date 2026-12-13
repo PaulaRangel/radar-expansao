@@ -16,3 +16,8 @@
 ## Silver e Gold
 **O que a IA entregou:** `sql/20_silver_ddl.sql`, `sql/21_silver_refresh.sql`, `sql/30_gold.sql`; 611 chamadas, 5.571 municípios, 122.554 fatos municipais, 6.129 fatos diários, 83 meses de IPCA; ranking com 1.137 municípios elegíveis.
 **O que eu ajustei:** _(preencher)_
+
+## Decisão: PIB per capita atípico (parâmetros v2)
+**Prompt:** IA apresentou 3 opções (excluir e listar à parte / limitar a nota de renda / só alertar). Escolhi "a".
+**O que a IA entregou:** `gold.parametros_ranking` v2 com `excluir_pib_atipico`, view `gold.revisar_manualmente` (20 municípios), histórico de versões no prd.md §4.4.
+**O que eu ajustei:** _(preencher)_
