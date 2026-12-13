@@ -213,13 +213,13 @@ Formato longo nos fatos municipais: um indicador novo (ex.: dentistas por munic�
 
 ## 6. Carga incremental
 
-Executada pelo n8n toda segunda-feira às 07:00 (America/Sao_Paulo):
+Executada pelo n8n (instância na VPS) toda segunda-feira às 07:00 (America/Sao_Paulo), pelo workflow **Radar de Expansão · Atualização semanal** (`n8n/`). O workflow replica a lógica do `src/ingestao/carga.py` só com nós HTTP, Code e Postgres, e gera o mesmo hash de payload (JSON canônico com chaves ordenadas), então os dois caminhos nunca duplicam registros:
 
 1. Para cada agregado do IBGE: `GET /api/v3/agregados/{id}/periodos` → compara com `select distinct periodo` já presente na bronze para aquele recurso → lista os períodos novos.
 2. Para cada série do BCB: `dataInicial` = `max(data)` em `silver.fato_macro_diario` + 1 dia; `dataFinal` = hoje.
-3. Ingere apenas o que é novo (mesmo script, com a lista de períodos como argumento).
+3. Ingere apenas o que é novo.
 4. Se algo foi inserido: `select silver.refresh(); select gold.refresh();`.
-5. Registra a execução em `silver.log_execucao` (início, fim, chamadas, linhas novas, erros).
+5. Registra a execução em `silver.log_execucao` (início, fim, chamadas por recurso, registros novos, contagens da silver e da gold).
 
 Reexecuções são seguras: a bronze é idempotente e os refresh reconstroem silver e gold a partir dela.
 
